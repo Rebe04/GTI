@@ -24,4 +24,6 @@ Homestead.json
 Homestead.yaml
 *.stackdump
 /build.txt
+/build.log.txt
+/migrate_output.txt
 Thumbs.db
