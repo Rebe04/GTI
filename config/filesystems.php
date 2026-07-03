@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // serve=false: evita que el framework registre su ruta storage/{path}
+            // sin autorización, que eclipsaba a MediaFileController (IDOR).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

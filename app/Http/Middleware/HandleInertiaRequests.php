@@ -29,10 +29,22 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                // DTO explícito: nunca exponer el modelo completo (area_id,
+                // timestamps, email_verified_at, etc.) al cliente.
+                'user' => $user ? [
+                    'id'    => $user->id,
+                    'name'  => $user->name,
+                    'email' => $user->email,
+                    'roles' => $user->roles->map(fn ($r) => ['name' => $r->name])->values(),
+                ] : null,
+                'unread_notifications' => $user
+                    ? $user->unreadNotifications()->latest()->take(20)->get()
+                    : [],
             ],
         ];
     }
