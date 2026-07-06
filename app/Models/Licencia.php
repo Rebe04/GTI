@@ -35,7 +35,7 @@ class Licencia extends Model
     public function equipos()
     {
         return $this->belongsToMany(Equipo::class, 'equipo_licencia')
-            ->withPivot('fecha_instalacion')
+            ->withPivot('fecha_instalacion', 'fecha_activacion', 'fecha_vencimiento')
             ->withTimestamps();
     }
 }

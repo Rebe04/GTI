@@ -32,6 +32,18 @@ class LicenciaController extends Controller
         return redirect()->route('licencias.index')->with('success', 'Licencia registrada con éxito.');
     }
 
+    public function show(Licencia $licencia)
+    {
+        $licencia->load(['equipos' => function ($query) {
+            $query->with(['area:id,nombre', 'responsable:id,name,email'])
+                ->orderByPivot('fecha_instalacion', 'desc');
+        }]);
+
+        return Inertia::render('Licencias/Show', [
+            'licencia' => $licencia,
+        ]);
+    }
+
     public function update(Request $request, Licencia $licencia)
     {
         $validated = $request->validate([

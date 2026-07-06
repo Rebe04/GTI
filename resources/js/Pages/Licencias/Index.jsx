@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
-import { Head, useForm, router } from "@inertiajs/react";
+import { Head, Link, useForm, router } from "@inertiajs/react";
 import {
     Key as KeyIcon,
     Plus,
@@ -10,6 +10,7 @@ import {
     Box,
     AlertCircle,
     CheckCircle2,
+    Monitor,
 } from "lucide-react";
 import Modal from "@/Components/Modal";
 import InputLabel from "@/Components/InputLabel";
@@ -18,6 +19,7 @@ import InputError from "@/Components/InputError";
 import PrimaryButton from "@/Components/PrimaryButton";
 import SecondaryButton from "@/Components/SecondaryButton";
 import MaskedValue from "@/Components/MaskedValue";
+import { checkExpiryStatus } from "@/utils/licencias";
 
 export default function Index({ licencias }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -79,18 +81,6 @@ export default function Index({ licencias }) {
         ) {
             router.delete(route("licencias.destroy", id));
         }
-    };
-
-    const checkExpiryStatus = (dateString) => {
-        if (!dateString) return null;
-        const expiry = new Date(dateString);
-        const today = new Date();
-        const diffTime = expiry - today;
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-        if (diffDays < 0) return "expired";
-        if (diffDays <= 30) return "warning";
-        return "valid";
     };
 
     return (
@@ -268,6 +258,16 @@ export default function Index({ licencias }) {
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <div className="flex justify-end gap-2">
+                                                    <Link
+                                                        href={route(
+                                                            "licencias.show",
+                                                            licencia.id,
+                                                        )}
+                                                        title="Ver equipos asignados"
+                                                        className="p-2 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-lg transition-colors"
+                                                    >
+                                                        <Monitor className="w-4 h-4" />
+                                                    </Link>
                                                     <button
                                                         onClick={() =>
                                                             openModal(licencia)
