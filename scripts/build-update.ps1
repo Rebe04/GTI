@@ -70,3 +70,6 @@ Siguientes pasos:
        C:\Sites\deploy-gti.ps1
      (o con ruta explicita:  C:\Sites\deploy-gti.ps1 -ZipPath "C:\Temp\gti-update.zip")
 "@ -ForegroundColor Cyan
+
+# robocopy deja $LASTEXITCODE=1 (exito) y contaminaria el exit code del script
+exit 0
