@@ -425,52 +425,43 @@ Abre el navegador: `http://IP_DEL_SERVIDOR` — debe cargar la app.
 
 ---
 
-## Script de actualización futura
+## Flujo de actualización (de ahora en adelante)
 
-Guarda esto como `C:\Sites\deploy-gti.ps1` para futuros despliegues:
+Los scripts viven versionados en `scripts\` dentro del repo. El ciclo completo
+de cada actualización son 3 pasos:
+
+### Paso 1 — En tu PC de desarrollo
 
 ```powershell
-param([string]$ZipPath = "C:\Temp\gti-deploy.zip")
-
-Write-Host "=== Desplegando GTI ===" -ForegroundColor Cyan
-
-# 1. Modo mantenimiento
-php C:\Sites\gti\artisan down
-
-# 2. Detener servicios
-Stop-Service "GTI-Queue" -Force
-Stop-Service "GTI-Reverb" -Force
-
-# 3. Extraer nuevo código.
-#    ⚠️ El ZIP NO debe incluir `storage\` — si lo incluye, sobrescribe las
-#    evidencias/adjuntos y logs YA subidos por los usuarios en producción.
-#    (ver Fase 1.2: excluir .git, node_modules Y storage\app en actualizaciones)
-Expand-Archive -Path $ZipPath -DestinationPath "C:\Sites\gti" -Force
-
-# 4. Seguridad: eliminar el symlink public\storage si el ZIP o un deploy previo lo recreó
-if (Test-Path "C:\Sites\gti\public\storage") { Remove-Item "C:\Sites\gti\public\storage" -Force }
-
-# 5. Dependencias y caché (limpiar antes de recachear para no arrastrar config vieja)
-cd C:\Sites\gti
-composer install --no-dev --optimize-autoloader
-php artisan migrate --force
-php artisan config:clear
-php artisan route:clear
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-
-# 6. Reiniciar servicios
-Start-Service "GTI-Queue"
-Start-Service "GTI-Reverb"
-
-# 7. Salir de mantenimiento
-php C:\Sites\gti\artisan up
-
-Write-Host "=== Deploy completado ===" -ForegroundColor Green
+cd "d:\Escritorio\Alcaldía San Martin\GTI\gestion-ti"
+.\scripts\build-update.ps1
 ```
 
-Uso: `.\deploy-gti.ps1 -ZipPath "C:\Temp\gti-v2.zip"`
+Compila los assets (`npm run build`), copia el proyecto a un staging
+(`C:\Temp\gti-stage`, evita bloqueos de archivos del dev server) excluyendo
+`.git`, `node_modules`, `storage`, `.env`, `public\hot` y `bootstrap\cache`,
+verifica esas exclusiones y genera **`C:\Temp\gti-deploy\gti-update.zip`**.
+
+### Paso 2 — Copiar el ZIP al servidor
+
+Por RDP (copiar/pegar) o carpeta de red, a: **`C:\Temp\gti-update.zip`**
+
+### Paso 3 — En el servidor (PowerShell como Administrador)
+
+```powershell
+C:\Sites\deploy-gti.ps1
+```
+
+> **Instalación única:** la primera vez copia `scripts\deploy-gti.ps1` del repo
+> a `C:\Sites\deploy-gti.ps1` (queda fuera del web root; el ZIP también trae
+> una copia en `C:\Sites\gti\scripts\` por si necesitas re-copiarla actualizada).
+
+El script hace todo: modo mantenimiento → detiene GTI-Queue/GTI-Reverb →
+extrae el ZIP → elimina `public\storage` y `public\hot` si aparecieron →
+`composer install --no-dev` → `migrate --force` → limpia y regenera cachés →
+reinicia servicios → `artisan up` → muestra verificación post-deploy.
+Si algo falla a mitad, la app queda en mantenimiento a propósito: corrige y
+vuelve a ejecutarlo.
 
 ---
 
