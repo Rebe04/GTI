@@ -17,6 +17,7 @@ import TextInput from "@/Components/TextInput";
 import InputError from "@/Components/InputError";
 import PrimaryButton from "@/Components/PrimaryButton";
 import SecondaryButton from "@/Components/SecondaryButton";
+import MaskedValue from "@/Components/MaskedValue";
 
 export default function Index({ licencias }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -26,6 +27,7 @@ export default function Index({ licencias }) {
         useForm({
             nombre: "",
             tipo: "Volumen",
+            numero_licencia: "",
             cupos_totales: 1,
             fecha_vencimiento: "",
             duracion_meses: "",
@@ -37,6 +39,7 @@ export default function Index({ licencias }) {
             setData({
                 nombre: licencia.nombre,
                 tipo: licencia.tipo,
+                numero_licencia: licencia.numero_licencia || "",
                 cupos_totales: licencia.cupos_totales,
                 fecha_vencimiento: licencia.fecha_vencimiento || "",
                 duracion_meses: licencia.duracion_meses || "",
@@ -135,6 +138,12 @@ export default function Index({ licencias }) {
                                 </th>
                                 <th
                                     scope="col"
+                                    className="px-6 py-4 font-semibold tracking-wider"
+                                >
+                                    N° de Licencia
+                                </th>
+                                <th
+                                    scope="col"
                                     className="px-6 py-4 font-semibold tracking-wider text-center"
                                 >
                                     Cupos
@@ -157,7 +166,7 @@ export default function Index({ licencias }) {
                             {licencias.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan="5"
+                                        colSpan="6"
                                         className="px-6 py-10 text-center"
                                     >
                                         <div className="flex flex-col items-center justify-center text-gray-500 dark:text-gray-400">
@@ -197,6 +206,13 @@ export default function Index({ licencias }) {
                                                             : "Vitalicia"}
                                                     </span>
                                                 </div>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <MaskedValue
+                                                    value={
+                                                        licencia.numero_licencia
+                                                    }
+                                                />
                                             </td>
                                             <td className="px-6 py-4 text-center">
                                                 <div className="flex flex-col gap-1">
@@ -344,6 +360,29 @@ export default function Index({ licencias }) {
                             </select>
                             <InputError
                                 message={errors.tipo}
+                                className="mt-2"
+                            />
+                        </div>
+
+                        <div>
+                            <InputLabel
+                                htmlFor="numero_licencia"
+                                value="Número de Licencia / Clave"
+                                className="dark:text-gray-300"
+                            />
+                            <TextInput
+                                id="numero_licencia"
+                                type="text"
+                                name="numero_licencia"
+                                value={data.numero_licencia}
+                                className="mt-1 block w-full bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-700 dark:text-white focus:border-brand focus:ring-brand rounded-xl shadow-sm font-mono"
+                                onChange={(e) =>
+                                    setData("numero_licencia", e.target.value)
+                                }
+                                required
+                            />
+                            <InputError
+                                message={errors.numero_licencia}
                                 className="mt-2"
                             />
                         </div>
