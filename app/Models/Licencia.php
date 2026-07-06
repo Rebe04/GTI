@@ -12,7 +12,7 @@ class Licencia extends Model
     use LogsActivity;
 
     protected $fillable = [
-        'nombre', 'tipo', 'cupos_totales', 'fecha_vencimiento', 'duracion_meses', 'fecha_activacion'
+        'nombre', 'tipo', 'numero_licencia', 'cupos_totales', 'fecha_vencimiento', 'duracion_meses', 'fecha_activacion'
     ];
 
     protected $appends = ['cupos_disponibles'];

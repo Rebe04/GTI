@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Licencia;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class LicenciaController extends Controller
@@ -20,6 +21,7 @@ class LicenciaController extends Controller
         $validated = $request->validate([
             'nombre' => 'required|string|max:255',
             'tipo' => 'required|string|max:255',
+            'numero_licencia' => 'required|string|max:255|unique:licencias,numero_licencia',
             'cupos_totales' => 'required|integer|min:1',
             'fecha_vencimiento' => 'nullable|date',
             'duracion_meses' => 'nullable|integer|min:1',
@@ -35,6 +37,10 @@ class LicenciaController extends Controller
         $validated = $request->validate([
             'nombre' => 'required|string|max:255',
             'tipo' => 'required|string|max:255',
+            'numero_licencia' => [
+                'required', 'string', 'max:255',
+                Rule::unique('licencias', 'numero_licencia')->ignore($licencia->id),
+            ],
             'cupos_totales' => 'required|integer|min:1',
             'fecha_vencimiento' => 'nullable|date',
             'duracion_meses' => 'nullable|integer|min:1',
