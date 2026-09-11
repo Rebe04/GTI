@@ -27,3 +27,9 @@ Homestead.yaml
 /build.log.txt
 /migrate_output.txt
 Thumbs.db
+
+# Variables de build de produccion (VITE_*), no se versionan
+.env.production.local
+
+# Notas de trabajo
+/docs/superpowers/
