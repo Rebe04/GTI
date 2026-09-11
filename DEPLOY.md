@@ -1,5 +1,13 @@
 # Guía de Despliegue — GTI en HP ProLiant MicroServer Gen8 (Windows Server)
 
+> **Leer esto primero.** Las FASES 1 a 7 documentan la **instalación desde cero**
+> (útil para un servidor nuevo). Para el día a día andá directo a
+> [Flujo de actualización](#flujo-de-actualización-de-ahora-en-adelante): hoy
+> alcanza con `npm run deploy`.
+>
+> En este servidor GTI **convive con SIGC**. Nada de `iisreset` ni de tocar
+> `D:\Archivos_Alcaldia`: reciclá únicamente el app pool `gti`.
+
 ## Arquitectura objetivo
 
 ```
@@ -279,11 +287,25 @@ New-Website -Name "GTI" -Port 80 -PhysicalPath "C:\Sites\gti\public" -Applicatio
 
 ### 4.3 Crear public\web.config
 
+> Este archivo **no esta versionado**: vive solo en el servidor, asi que el
+> despliegue no lo actualiza. Si lo cambias aca, aplicalo tambien a mano en
+> `C:\Sites\gti\public\web.config` y recicla el app pool.
+
 ```powershell
 $webConfig = @'
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
   <system.webServer>
+    <!-- IIS no trae index.php en su lista por defecto. Sin esto la raiz "/"
+         devuelve 403.14: la regla de reescritura no se evalua para directorios
+         porque su condicion IsDirectory negate="true" no se cumple. -->
+    <defaultDocument>
+      <files>
+        <clear />
+        <add value="index.php" />
+      </files>
+    </defaultDocument>
+
     <rewrite>
       <rules>
         <rule name="Laravel Front Controller" stopProcessing="true">
@@ -298,18 +320,27 @@ $webConfig = @'
     </rewrite>
     <security>
       <requestFiltering>
+        <requestLimits maxAllowedContentLength="31457280" />
         <hiddenSegments>
           <add segment=".env" />
           <add segment=".git" />
         </hiddenSegments>
         <fileExtensions>
           <add fileExtension=".env" allowed="false" />
+          <add fileExtension=".ini" allowed="false" />
         </fileExtensions>
       </requestFiltering>
     </security>
-    <staticContent>
-      <mimeMap fileExtension=".woff2" mimeType="font/woff2" />
-    </staticContent>
+
+    <!-- Deja pasar las paginas de error de Laravel en vez de las de IIS -->
+    <httpErrors existingResponse="PassThrough" />
+
+    <!-- NO agregar <staticContent> con un mimeMap de .woff/.woff2: este IIS ya
+         los declara a nivel de servidor. Redeclararlos produce
+         "Cannot add duplicate collection entry of type 'mimeMap'" (500.19), que
+         invalida la seccion entera y devuelve 500 en TODO archivo estatico
+         -assets de Vite incluidos- aunque PHP siga respondiendo bien. -->
+
   </system.webServer>
 </configuration>
 '@
@@ -427,41 +458,78 @@ Abre el navegador: `http://IP_DEL_SERVIDOR` — debe cargar la app.
 
 ## Flujo de actualización (de ahora en adelante)
 
-Los scripts viven versionados en `scripts\` dentro del repo. El ciclo completo
-de cada actualización son 3 pasos:
-
-### Paso 1 — En tu PC de desarrollo
+Desde el 11/09/2026 las actualizaciones **no usan ZIP ni USB**. El código viaja
+por `git push` a un repositorio bare del servidor y el despliegue se dispara
+solo, por WinRM. Desde tu PC de desarrollo:
 
 ```powershell
 cd "d:\Escritorio\Alcaldía San Martin\GTI\gestion-ti"
-.\scripts\build-update.ps1
+git add .
+git commit -m "lo que cambiaste"
+npm run deploy
 ```
 
-Compila los assets (`npm run build`), copia el proyecto a un staging
-(`C:\Temp\gti-stage`, evita bloqueos de archivos del dev server) excluyendo
-`.git`, `node_modules`, `storage`, `.env`, `public\hot` y `bootstrap\cache`,
-verifica esas exclusiones y genera **`C:\Temp\gti-deploy\gti-update.zip`**.
+`npm run deploy` es solo un atajo de `.\scripts\deploy.ps1`; los dos hacen lo
+mismo. Opciones útiles:
 
-### Paso 2 — Copiar el ZIP al servidor
+| Comando | Para qué |
+| --- | --- |
+| `npm run deploy` | despliegue normal |
+| `npm run deploy:setup` | **la primera vez**: configura WinRM y guarda las credenciales |
+| `npm run deploy -- -SinBuild` | no recompilar assets (solo cambió PHP) |
+| `npm run deploy -- -SinRespaldo` | saltar el `pg_dump` previo |
 
-Por RDP (copiar/pegar) o carpeta de red, a: **`C:\Temp\gti-update.zip`**
+### Paso 1 — `scripts\deploy.ps1`, en TU PC
 
-### Paso 3 — En el servidor (PowerShell como Administrador)
+1. Exige estar en `main` y sin cambios sin commitear.
+2. `npm run build` con `.env.production.local`, y **verifica** que el bundle no
+   haya quedado con `wsHost: "localhost"` — si eso pasa, las notificaciones en
+   vivo fallan en silencio en los navegadores de los funcionarios.
+3. `git push prod main` al repo bare `C:\Sites\repos\gti.git` (por SMB).
+4. `robocopy /MIR` de `public\build` — git ignora esa carpeta, no viaja en el push.
+5. Copia `scripts\deploy-gti.ps1` a `C:\Sites\deploy-gti.ps1`, que vive fuera del
+   web root y por eso no lo actualiza el checkout.
+6. Ejecuta ese script **en el servidor** por WinRM (puerto 5985, ya abierto).
 
-```powershell
-C:\Sites\deploy-gti.ps1
-```
+> **Por qué WinRM y no un hook `post-receive`:** con un remoto UNC, git corre
+> `receive-pack` en TU máquina, no en el servidor. Un hook `post-receive` se
+> ejecutaría acá, donde no hay ni PHP ni los servicios.
 
-> **Instalación única:** la primera vez copia `scripts\deploy-gti.ps1` del repo
-> a `C:\Sites\deploy-gti.ps1` (queda fuera del web root; el ZIP también trae
-> una copia en `C:\Sites\gti\scripts\` por si necesitas re-copiarla actualizada).
+### Paso 2 — `C:\Sites\deploy-gti.ps1`, en el servidor
 
-El script hace todo: modo mantenimiento → detiene GTI-Queue/GTI-Reverb →
-extrae el ZIP → elimina `public\storage` y `public\hot` si aparecieron →
-`composer install --no-dev` → `migrate --force` → limpia y regenera cachés →
-reinicia servicios → `artisan up` → muestra verificación post-deploy.
-Si algo falla a mitad, la app queda en mantenimiento a propósito: corrige y
-vuelve a ejecutarlo.
+Corre solo; no hay que tocar nada por RDP. Sus 13 pasos:
+
+| # | Paso |
+| --- | --- |
+| 1 | Comprobaciones previas |
+| 2 | Respaldo de la base con `pg_dump` (guarda los últimos 10) |
+| 3 | `artisan down` |
+| 4 | Detiene `GTI-Queue` y `GTI-Reverb` (si no, el worker sigue con el código viejo en memoria) |
+| 5 | `git --git-dir=...\gti.git --work-tree=C:\Sites\gti checkout -f main` |
+| 6 | Borra `public\storage` y `public\hot` si reaparecieron |
+| 7 | `composer install --no-dev` |
+| 8 | `migrate --force` |
+| 9 | Regenera las cachés de `config`, `route` y `view` |
+| 10 | Levanta los servicios |
+| 11 | Recicla **solo** el app pool `gti` — **nunca `iisreset`**, eso tumbaría también a SIGC |
+| 12 | `artisan up` |
+| 13 | Prueba de humo contra `http://localhost/` |
+
+Si algo falla a mitad, la app **queda en mantenimiento a propósito**: corregí y
+volvé a ejecutar `npm run deploy`.
+
+### El paso 6 no es cosmético
+
+`public\storage` publicaría las evidencias como archivos estáticos servidos por
+IIS, salteándose `MediaFileController`, que es quien verifica sesión y permiso.
+Por eso el script lo borra en cada despliegue, en vez de confiar en que nadie
+ejecute `php artisan storage:link`.
+
+### El flujo viejo por ZIP
+
+`scripts\build-update.ps1` sigue en el repo y genera el ZIP como antes. Quedó
+como respaldo por si el servidor no está accesible por red; en uso normal no
+hace falta.
 
 ---
 
@@ -491,7 +559,8 @@ Cuando instales un certificado SSL (Let's Encrypt con win-acme, o certificado co
     VITE_REVERB_SCHEME=https
     VITE_REVERB_PORT=443
     ```
-2. Recompilar assets en tu PC: `npm run build` → nuevo ZIP → deploy
+2. Recompilar y desplegar desde tu PC con `npm run deploy` (compila con
+   `.env.production.local` y actualiza el servidor en un solo paso)
 3. Reverb en producción con HTTPS: IIS actúa como proxy inverso en el puerto 443
    hacia Reverb en `127.0.0.1:8080` mediante una regla de URL Rewrite adicional.
 
@@ -499,8 +568,8 @@ Cuando instales un certificado SSL (Let's Encrypt con win-acme, o certificado co
 
 ## Checklist rápido pre-deploy
 
-- [ ] `npm run build` ejecutado — `public/build/` actualizado
-- [ ] ZIP creado sin `.env`, `node_modules\` ni `storage\` (en actualizaciones)
+- [ ] Cambios commiteados en `main` — el despliegue exige el árbol limpio
+- [ ] `.env.production.local` existe, con `VITE_REVERB_HOST` y `VITE_REVERB_SCHEME` **vacías**
 - [ ] `.env` del servidor tiene `APP_DEBUG=false` y `APP_ENV=production`
 - [ ] `APP_KEY` generada con `php artisan key:generate`
 - [ ] `DB_PASSWORD` segura (no vacía)
