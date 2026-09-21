@@ -85,11 +85,22 @@ class ConfiguracionController extends Controller
 
         $archivo = $request->file('escudo');
         // extension() sale del MIME real del archivo, no del nombre que envió el cliente
-        $path    = $archivo->storeAs(
-            Configuracion::ESCUDO_CARPETA,
-            'escudo.' . $archivo->extension(),
-            Configuracion::ESCUDO_DISCO,
-        );
+        $path    = Configuracion::ESCUDO_CARPETA . '/escudo.' . $archivo->extension();
+
+        // No usar storeAs(): abre el temporal por getRealPath(), y en IIS el
+        // temporal cae en C:\Windows\Temp, donde el app pool puede crear
+        // archivos pero no listar la carpeta => realpath() devuelve false y
+        // fopen('') revienta ("Path cannot be empty"). Leer por getPathname()
+        // funciona en cualquier entorno (es lo que hace Media Library).
+        $stream   = fopen($archivo->getPathname(), 'r');
+        $guardado = $disco->put($path, $stream);
+        if (is_resource($stream)) {
+            fclose($stream);
+        }
+
+        if (! $guardado) {
+            return back()->withErrors(['escudo' => 'No se pudo guardar el archivo en el servidor.']);
+        }
 
         Configuracion::updateOrCreate(['clave' => 'escudo_path'], ['valor' => $path, 'tipo' => 'string']);
         Configuracion::olvidarBranding();

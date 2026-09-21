@@ -72,6 +72,28 @@ class BrandingTest extends TestCase
         Storage::disk('local')->assertExists($path);
     }
 
+    /**
+     * En IIS el temporal de PHP cae en C:\Windows\Temp, donde el app pool puede
+     * crear archivos pero no listar la carpeta; ahí realpath() devuelve false.
+     */
+    public function test_guarda_escudo_aunque_realpath_del_temporal_falle(): void
+    {
+        $fake   = UploadedFile::fake()->image('escudo.png', 400, 400);
+        $escudo = new class($fake->getPathname(), 'escudo.png', 'image/png', null, true) extends UploadedFile {
+            public function getRealPath(): string|false
+            {
+                return false;
+            }
+        };
+
+        $this->actingAs($this->superAdmin)
+            ->post(route('configuracion.escudo.store'), ['escudo' => $escudo])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        Storage::disk('local')->assertExists('branding/escudo.png');
+    }
+
     public function test_rechaza_escudo_que_no_es_imagen_bitmap(): void
     {
         $this->actingAs($this->superAdmin)

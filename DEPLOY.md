@@ -97,6 +97,13 @@ log_errors = On
 error_log = C:\Sites\gti\storage\logs\php_errors.log
 upload_max_filesize = 20M
 post_max_size = 25M
+; Opcional pero recomendado: sin esto el temporal cae en C:\Windows\Temp, donde
+; el app pool puede crear archivos pero no listar la carpeta y realpath()
+; devuelve false (cualquier código que use storeAs()/getRealPath() falla con
+; "Path cannot be empty"). La app ya evita esa dependencia, pero un temporal
+; propio con permisos completos para IIS AppPool\gti evita sorpresas:
+;   mkdir C:\Sites\gti\storage\tmp ; icacls C:\Sites\gti\storage\tmp /grant "IIS AppPool\gti:(OI)(CI)M"
+upload_tmp_dir = C:\Sites\gti\storage\tmp
 max_execution_time = 120
 date.timezone = America/El_Salvador
 
