@@ -21,6 +21,8 @@ import {
     Save,
     Bell,
     ChevronRight,
+    ImageIcon,
+    Upload,
 } from "lucide-react";
 import InputLabel from "@/Components/InputLabel";
 import TextInput from "@/Components/TextInput";
@@ -156,6 +158,103 @@ function QuickAddRow({ placeholder, onAdd, processing }) {
     );
 }
 
+// ── Escudo de la entidad ─────────────────────────────────────────────────────
+
+function EscudoUploader() {
+    const { branding } = usePage().props;
+    const [preview, setPreview] = useState(null);
+    const { data, setData, post, processing, errors, reset } = useForm({
+        escudo: null,
+    });
+
+    const onFileChange = (e) => {
+        const file = e.target.files?.[0] ?? null;
+        setData("escudo", file);
+        setPreview(file ? URL.createObjectURL(file) : null);
+    };
+
+    const submit = (e) => {
+        e.preventDefault();
+        post(route("configuracion.escudo.store"), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                setPreview(null);
+            },
+        });
+    };
+
+    const quitar = () => {
+        if (
+            !confirm(
+                "¿Quitar el escudo actual? Dejará de mostrarse en el sistema y en los reportes.",
+            )
+        )
+            return;
+        router.delete(route("configuracion.escudo.destroy"), {
+            preserveScroll: true,
+        });
+    };
+
+    const src = preview ?? branding.escudo_url;
+
+    return (
+        <form
+            onSubmit={submit}
+            className="flex flex-col sm:flex-row gap-5 items-start"
+        >
+            <div className="w-28 h-28 shrink-0 rounded-2xl border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50 flex items-center justify-center overflow-hidden">
+                {src ? (
+                    <img
+                        src={src}
+                        alt="Escudo de la entidad"
+                        className="w-full h-full object-contain p-2"
+                    />
+                ) : (
+                    <ImageIcon className="w-8 h-8 text-gray-400" />
+                )}
+            </div>
+            <div className="flex-1 space-y-3">
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Se muestra en el inicio de sesión, la barra lateral, el
+                    favicon y el encabezado de los reportes PDF. PNG, JPG o
+                    WEBP de máximo 2 MB; ideal cuadrado y con fondo
+                    transparente.
+                </p>
+                <input
+                    id="escudo"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={onFileChange}
+                    className="block w-full text-sm text-gray-600 dark:text-gray-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-brand/10 file:text-brand file:font-semibold hover:file:bg-brand/20"
+                />
+                <InputError message={errors.escudo} />
+                <div className="flex flex-wrap gap-2">
+                    <PrimaryButton
+                        type="submit"
+                        disabled={processing || !data.escudo}
+                        className="gap-2"
+                    >
+                        <Upload className="w-4 h-4" />
+                        {processing ? "Subiendo..." : "Subir escudo"}
+                    </PrimaryButton>
+                    {branding.escudo_url && (
+                        <SecondaryButton
+                            type="button"
+                            onClick={quitar}
+                            className="gap-2 text-red-600"
+                        >
+                            <Trash2 className="w-4 h-4" />
+                            Quitar escudo
+                        </SecondaryButton>
+                    )}
+                </div>
+            </div>
+        </form>
+    );
+}
+
 // ── Tab definitions ───────────────────────────────────────────────────────────
 
 const TABS = [
@@ -183,6 +282,7 @@ export default function Index({
         errors,
     } = useForm({
         nombre_institucion: configuraciones.nombre_institucion ?? "",
+        nombre_area_ti: configuraciones.nombre_area_ti ?? "",
         correo_soporte: configuraciones.correo_soporte ?? "",
         correo_notificaciones: configuraciones.correo_notificaciones ?? "",
         sla_horas_alta: configuraciones.sla_horas_alta ?? "4",
@@ -320,218 +420,262 @@ export default function Index({
 
             {/* ── TAB 1: General ──────────────────────────────────────────────── */}
             {activeTab === "general" && (
-                <form onSubmit={submitGeneral} className="space-y-6 max-w-3xl">
-                    {/* Institución */}
+                <div className="space-y-6 max-w-3xl">
+                    {/* Escudo (formulario propio: sube un archivo) */}
                     <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6">
                         <div className="flex items-center gap-2 mb-5">
                             <div className="p-2 rounded-xl bg-brand/10">
-                                <Building2 className="w-4 h-4 text-brand" />
+                                <ImageIcon className="w-4 h-4 text-brand" />
                             </div>
                             <h3 className="font-bold text-gray-900 dark:text-white text-base">
-                                Información de la Institución
+                                Escudo de la Entidad
                             </h3>
                         </div>
-                        <div>
-                            <InputLabel
-                                htmlFor="nombre_institucion"
-                                value="Nombre del Sistema / Institución"
-                                className="dark:text-gray-300 font-semibold mb-1"
-                            />
-                            <TextInput
-                                id="nombre_institucion"
-                                value={data.nombre_institucion}
-                                onChange={(e) =>
-                                    setData(
-                                        "nombre_institucion",
-                                        e.target.value,
-                                    )
-                                }
-                                className="mt-1 block w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-brand focus:border-brand"
-                                placeholder="Ej. Alcaldía Municipal de San Martín"
-                            />
-                            <InputError
-                                message={errors.nombre_institucion}
-                                className="mt-1"
-                            />
-                        </div>
+                        <EscudoUploader />
                     </div>
 
-                    {/* Correos */}
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6">
-                        <div className="flex items-center gap-2 mb-5">
-                            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20">
-                                <Mail className="w-4 h-4 text-blue-500" />
+                    <form onSubmit={submitGeneral} className="space-y-6">
+                        {/* Institución */}
+                        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6">
+                            <div className="flex items-center gap-2 mb-5">
+                                <div className="p-2 rounded-xl bg-brand/10">
+                                    <Building2 className="w-4 h-4 text-brand" />
+                                </div>
+                                <h3 className="font-bold text-gray-900 dark:text-white text-base">
+                                    Identidad de la Entidad
+                                </h3>
                             </div>
-                            <h3 className="font-bold text-gray-900 dark:text-white text-base">
-                                Correos Electrónicos
-                            </h3>
-                        </div>
-                        <div className="grid sm:grid-cols-2 gap-5">
-                            <div>
-                                <InputLabel
-                                    htmlFor="correo_soporte"
-                                    value="Correo de Soporte Técnico"
-                                    className="dark:text-gray-300 font-semibold mb-1"
-                                />
-                                <TextInput
-                                    id="correo_soporte"
-                                    type="email"
-                                    value={data.correo_soporte}
-                                    onChange={(e) =>
-                                        setData(
-                                            "correo_soporte",
-                                            e.target.value,
-                                        )
-                                    }
-                                    className="mt-1 block w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-brand focus:border-brand"
-                                    placeholder="soporte@alcaldia.gob.sv"
-                                />
-                                <InputError
-                                    message={errors.correo_soporte}
-                                    className="mt-1"
-                                />
-                            </div>
-                            <div>
-                                <InputLabel
-                                    htmlFor="correo_notificaciones"
-                                    value="Correo de Notificaciones"
-                                    className="dark:text-gray-300 font-semibold mb-1"
-                                />
-                                <TextInput
-                                    id="correo_notificaciones"
-                                    type="email"
-                                    value={data.correo_notificaciones}
-                                    onChange={(e) =>
-                                        setData(
-                                            "correo_notificaciones",
-                                            e.target.value,
-                                        )
-                                    }
-                                    className="mt-1 block w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-brand focus:border-brand"
-                                    placeholder="notificaciones@alcaldia.gob.sv"
-                                />
-                                <InputError
-                                    message={errors.correo_notificaciones}
-                                    className="mt-1"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="mt-5">
-                            <label className="flex items-center gap-3 cursor-pointer select-none">
-                                <div className="relative">
-                                    <input
-                                        type="checkbox"
-                                        checked={data.notificaciones_email}
+                            <p className="text-sm text-gray-500 dark:text-gray-400 mb-5">
+                                Estos datos se muestran en el inicio de sesión, en
+                                los reportes PDF y en la validación de documentos.
+                            </p>
+                            <div className="grid sm:grid-cols-2 gap-5">
+                                <div>
+                                    <InputLabel
+                                        htmlFor="nombre_institucion"
+                                        value="Nombre de la Entidad"
+                                        className="dark:text-gray-300 font-semibold mb-1"
+                                    />
+                                    <TextInput
+                                        id="nombre_institucion"
+                                        value={data.nombre_institucion}
                                         onChange={(e) =>
                                             setData(
-                                                "notificaciones_email",
-                                                e.target.checked,
+                                                "nombre_institucion",
+                                                e.target.value,
                                             )
                                         }
-                                        className="sr-only peer"
+                                        className="mt-1 block w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-brand focus:border-brand"
+                                        placeholder="Nombre oficial de la entidad"
                                     />
-                                    <div className="w-10 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer-checked:bg-brand transition-colors" />
-                                    <div className="absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                        Notificaciones por correo activas
-                                    </p>
-                                    <p className="text-xs text-gray-400 dark:text-gray-500">
-                                        Envía emails al crear o actualizar
-                                        tickets
-                                    </p>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    {/* SLA */}
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6">
-                        <div className="flex items-center gap-2 mb-5">
-                            <div className="p-2 rounded-xl bg-orange-50 dark:bg-orange-900/20">
-                                <Clock className="w-4 h-4 text-orange-500" />
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-gray-900 dark:text-white text-base">
-                                    SLA — Tiempos de Respuesta
-                                </h3>
-                                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-                                    Horas máximas antes de que un ticket se
-                                    marque como vencido
-                                </p>
-                            </div>
-                        </div>
-                        <div className="grid grid-cols-3 gap-5">
-                            {[
-                                {
-                                    key: "sla_horas_alta",
-                                    label: "Alta",
-                                    color: "text-red-500",
-                                    dot: "bg-red-500",
-                                },
-                                {
-                                    key: "sla_horas_media",
-                                    label: "Media",
-                                    color: "text-orange-500",
-                                    dot: "bg-orange-500",
-                                },
-                                {
-                                    key: "sla_horas_baja",
-                                    label: "Baja",
-                                    color: "text-blue-500",
-                                    dot: "bg-blue-500",
-                                },
-                            ].map(({ key, label, color, dot }) => (
-                                <div key={key}>
-                                    <InputLabel
-                                        htmlFor={key}
-                                        className="dark:text-gray-300 font-semibold mb-1 flex items-center gap-2"
-                                    >
-                                        <span
-                                            className={`w-2 h-2 rounded-full ${dot}`}
-                                        />
-                                        Prioridad {label}
-                                    </InputLabel>
-                                    <div className="relative mt-1">
-                                        <TextInput
-                                            id={key}
-                                            type="number"
-                                            min="1"
-                                            max="9999"
-                                            value={data[key]}
-                                            onChange={(e) =>
-                                                setData(key, e.target.value)
-                                            }
-                                            className={`block w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-brand focus:border-brand pr-12 font-mono ${color}`}
-                                        />
-                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">
-                                            hrs
-                                        </span>
-                                    </div>
                                     <InputError
-                                        message={errors[key]}
+                                        message={errors.nombre_institucion}
                                         className="mt-1"
                                     />
                                 </div>
-                            ))}
+                                <div>
+                                    <InputLabel
+                                        htmlFor="nombre_area_ti"
+                                        value="Nombre del Área de TI"
+                                        className="dark:text-gray-300 font-semibold mb-1"
+                                    />
+                                    <TextInput
+                                        id="nombre_area_ti"
+                                        value={data.nombre_area_ti}
+                                        onChange={(e) =>
+                                            setData(
+                                                "nombre_area_ti",
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 block w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-brand focus:border-brand"
+                                        placeholder="Ej. Área de Tecnologías de la Información"
+                                    />
+                                    <InputError
+                                        message={errors.nombre_area_ti}
+                                        className="mt-1"
+                                    />
+                                </div>
+                            </div>
                         </div>
-                    </div>
 
-                    {/* Submit */}
-                    <div className="flex justify-end">
-                        <PrimaryButton
-                            disabled={savingGeneral}
-                            className="inline-flex items-center gap-2 px-8 py-3 bg-brand hover:bg-brand-dark rounded-xl shadow-lg shadow-brand/20 dark:shadow-none"
-                        >
-                            <Save className="w-4 h-4" />
-                            {savingGeneral
-                                ? "Guardando..."
-                                : "Guardar Configuración"}
-                        </PrimaryButton>
-                    </div>
-                </form>
+                        {/* Correos */}
+                        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6">
+                            <div className="flex items-center gap-2 mb-5">
+                                <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/20">
+                                    <Mail className="w-4 h-4 text-blue-500" />
+                                </div>
+                                <h3 className="font-bold text-gray-900 dark:text-white text-base">
+                                    Correos Electrónicos
+                                </h3>
+                            </div>
+                            <div className="grid sm:grid-cols-2 gap-5">
+                                <div>
+                                    <InputLabel
+                                        htmlFor="correo_soporte"
+                                        value="Correo de Soporte Técnico"
+                                        className="dark:text-gray-300 font-semibold mb-1"
+                                    />
+                                    <TextInput
+                                        id="correo_soporte"
+                                        type="email"
+                                        value={data.correo_soporte}
+                                        onChange={(e) =>
+                                            setData(
+                                                "correo_soporte",
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 block w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-brand focus:border-brand"
+                                        placeholder="soporte@entidad.gob"
+                                    />
+                                    <InputError
+                                        message={errors.correo_soporte}
+                                        className="mt-1"
+                                    />
+                                </div>
+                                <div>
+                                    <InputLabel
+                                        htmlFor="correo_notificaciones"
+                                        value="Correo de Notificaciones"
+                                        className="dark:text-gray-300 font-semibold mb-1"
+                                    />
+                                    <TextInput
+                                        id="correo_notificaciones"
+                                        type="email"
+                                        value={data.correo_notificaciones}
+                                        onChange={(e) =>
+                                            setData(
+                                                "correo_notificaciones",
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 block w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-brand focus:border-brand"
+                                        placeholder="notificaciones@entidad.gob"
+                                    />
+                                    <InputError
+                                        message={errors.correo_notificaciones}
+                                        className="mt-1"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="mt-5">
+                                <label className="flex items-center gap-3 cursor-pointer select-none">
+                                    <div className="relative">
+                                        <input
+                                            type="checkbox"
+                                            checked={data.notificaciones_email}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "notificaciones_email",
+                                                    e.target.checked,
+                                                )
+                                            }
+                                            className="sr-only peer"
+                                        />
+                                        <div className="w-10 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer-checked:bg-brand transition-colors" />
+                                        <div className="absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+                                            Notificaciones por correo activas
+                                        </p>
+                                        <p className="text-xs text-gray-400 dark:text-gray-500">
+                                            Envía emails al crear o actualizar
+                                            tickets
+                                        </p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        {/* SLA */}
+                        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6">
+                            <div className="flex items-center gap-2 mb-5">
+                                <div className="p-2 rounded-xl bg-orange-50 dark:bg-orange-900/20">
+                                    <Clock className="w-4 h-4 text-orange-500" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-gray-900 dark:text-white text-base">
+                                        SLA — Tiempos de Respuesta
+                                    </h3>
+                                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                                        Horas máximas antes de que un ticket se
+                                        marque como vencido
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-3 gap-5">
+                                {[
+                                    {
+                                        key: "sla_horas_alta",
+                                        label: "Alta",
+                                        color: "text-red-500",
+                                        dot: "bg-red-500",
+                                    },
+                                    {
+                                        key: "sla_horas_media",
+                                        label: "Media",
+                                        color: "text-orange-500",
+                                        dot: "bg-orange-500",
+                                    },
+                                    {
+                                        key: "sla_horas_baja",
+                                        label: "Baja",
+                                        color: "text-blue-500",
+                                        dot: "bg-blue-500",
+                                    },
+                                ].map(({ key, label, color, dot }) => (
+                                    <div key={key}>
+                                        <InputLabel
+                                            htmlFor={key}
+                                            className="dark:text-gray-300 font-semibold mb-1 flex items-center gap-2"
+                                        >
+                                            <span
+                                                className={`w-2 h-2 rounded-full ${dot}`}
+                                            />
+                                            Prioridad {label}
+                                        </InputLabel>
+                                        <div className="relative mt-1">
+                                            <TextInput
+                                                id={key}
+                                                type="number"
+                                                min="1"
+                                                max="9999"
+                                                value={data[key]}
+                                                onChange={(e) =>
+                                                    setData(key, e.target.value)
+                                                }
+                                                className={`block w-full rounded-xl border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white focus:ring-brand focus:border-brand pr-12 font-mono ${color}`}
+                                            />
+                                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">
+                                                hrs
+                                            </span>
+                                        </div>
+                                        <InputError
+                                            message={errors[key]}
+                                            className="mt-1"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Submit */}
+                        <div className="flex justify-end">
+                            <PrimaryButton
+                                disabled={savingGeneral}
+                                className="inline-flex items-center gap-2 px-8 py-3 bg-brand hover:bg-brand-dark rounded-xl shadow-lg shadow-brand/20 dark:shadow-none"
+                            >
+                                <Save className="w-4 h-4" />
+                                {savingGeneral
+                                    ? "Guardando..."
+                                    : "Guardar Configuración"}
+                            </PrimaryButton>
+                        </div>
+                    </form>
+                </div>
             )}
 
             {/* ── TAB 2: Catálogos ──────────────────────────────────────────── */}

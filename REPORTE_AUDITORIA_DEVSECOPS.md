@@ -1,6 +1,6 @@
 # Reporte de Auditoría DevSecOps, UX/UI y Rendimiento — Sistema GTI
 
-**Entidad:** Alcaldía de San Martín · **Proyecto:** Gestión de TI (GTI)
+**Proyecto:** Gestión de TI (GTI)
 **Stack:** Laravel 13 · React 18 · Inertia.js · PostgreSQL · Reverb (WebSockets)
 **Fecha del escaneo:** 2026-07-02
 **Alcance:** Código fuente completo (controladores, modelos, rutas, migraciones, vistas React, configuración).

@@ -31,5 +31,8 @@ Thumbs.db
 # Variables de build de produccion (VITE_*), no se versionan
 .env.production.local
 
+# Servidor destino del despliegue (ver scripts/deploy.config.example.json)
+/scripts/deploy.config.json
+
 # Notas de trabajo
 /docs/superpowers/

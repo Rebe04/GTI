@@ -207,12 +207,11 @@
 
 <body>
     <div class="header">
-        @if (file_exists(public_path('images/logo.png')))
-            <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo.png'))) }}"
-                alt="Logo" class="logo">
+        @if (!empty($escudoBase64))
+            <img src="{{ $escudoBase64 }}" alt="Escudo" class="logo">
         @endif
-        <h1>Alcaldía de San Martín</h1>
-        <h2>Gestión de Tecnologías de la Información</h2>
+        <h1>{{ $institucion }}</h1>
+        <h2>{{ $areaTi }}</h2>
         <p>REPORTE DE BITÁCORA DE INTERVENCIONES</p>
     </div>
 
@@ -361,7 +360,7 @@
     @endif
 
     <div class="footer">
-        <p>Documento generado automáticamente por el Sistema de Gestión TI - GTI San Martín</p>
+        <p>Documento generado automáticamente por el Sistema de Gestión TI (GTI) — {{ $institucion }}</p>
         <div class="hash-verification">
             <strong>Hash de Verificación:</strong> {{ $hash }}<br>
             <small>Valide este reporte en: {{ config('app.url') }}/validar/{{ $hash }}</small>

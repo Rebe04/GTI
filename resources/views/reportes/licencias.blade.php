@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Reporte de Licencias de Software — Alcaldía de San Martín</title>
+    <title>Reporte de Licencias de Software — {{ $institucion }}</title>
     <style>
         @page {
             size: letter portrait;
@@ -194,12 +194,11 @@
 <body>
 
     <div class="header">
-        @if (file_exists(public_path('images/logo.png')))
-            <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo.png'))) }}"
-                style="max-width:100px;margin-bottom:8px;" alt="Logo">
+        @if (!empty($escudoBase64))
+            <img src="{{ $escudoBase64 }}" style="max-width:100px;margin-bottom:8px;" alt="Escudo">
         @endif
-        <h1>Alcaldía de San Martín</h1>
-        <h2>Gestión de Tecnologías de la Información</h2>
+        <h1>{{ $institucion }}</h1>
+        <h2>{{ $areaTi }}</h2>
         <p>REPORTE DE LICENCIAS DE SOFTWARE</p>
     </div>
 
@@ -307,7 +306,7 @@
     </table>
 
     <div class="footer">
-        <p>Documento generado por el Sistema GTI — Municipalidad de San Martín</p>
+        <p>Documento generado por el Sistema GTI — {{ $institucion }}</p>
         <div class="hash-box">
             <strong>Hash de Autenticidad:</strong> {{ $hash }} &nbsp;|&nbsp;
             <small>Verifique en: {{ config('app.url') }}/reportes/validar/{{ $hash }}</small>

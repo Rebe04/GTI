@@ -1,5 +1,5 @@
 <#
-    Despliegue de GTI  --  se ejecuta EN EL SERVIDOR (SRV-ALCALDIA).
+    Despliegue de GTI  --  se ejecuta EN EL SERVIDOR de produccion.
 
     Lo invoca scripts\deploy.ps1 por WinRM desde la PC de desarrollo,
     o podes correrlo a mano por RDP:   C:\Sites\deploy-gti.ps1
@@ -13,7 +13,7 @@
     REGLAS QUE ESTE SCRIPT NO ROMPE:
       * Nunca toca C:\Sites\sigc ni sus servicios.
       * Nunca ejecuta iisreset: solo detiene y arranca el app pool 'gti'.
-      * Nunca escribe en D:\Archivos_Alcaldia (carpetas compartidas).
+      * Nunca escribe en las carpetas compartidas de otros sistemas.
       * Nunca sobreescribe el .env del servidor (git lo ignora).
       * ELIMINA public\storage si aparece. En GTI las evidencias se sirven
         con autorizacion a traves de MediaFileController; ese enlace las

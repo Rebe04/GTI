@@ -4,8 +4,12 @@
     USO DIARIO:
         .\scripts\deploy.ps1
 
-    PRIMERA VEZ (configura WinRM y guarda las credenciales):
+    PRIMERA VEZ (pide el servidor destino, configura WinRM y guarda las credenciales):
         .\scripts\deploy.ps1 -Configurar
+
+    SERVIDOR DESTINO:
+        Se lee de scripts\deploy.config.json (no versionado; plantilla en
+        deploy.config.example.json) o de los parametros -Server / -ServerFQDN.
 
     QUE HACE:
         1. Verifica que estes en la rama correcta y sin cambios sin commitear.
@@ -27,8 +31,8 @@
 [CmdletBinding()]
 param(
     [string] $Branch     = 'main',
-    [string] $Server     = 'SRV-ALCALDIA',
-    [string] $ServerFQDN = 'SRV-ALCALDIA.sanmartin.local',
+    [string] $Server,
+    [string] $ServerFQDN,
     [string] $Remoto     = 'prod',
     [switch] $Configurar,
     [switch] $SinBuild,
@@ -36,9 +40,40 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$raiz      = Split-Path $PSScriptRoot -Parent
-$credFile  = Join-Path $env:USERPROFILE '.gti-deploy-cred.xml'
-$credSigc  = Join-Path $env:USERPROFILE '.sigc-deploy-cred.xml'
+$raiz       = Split-Path $PSScriptRoot -Parent
+$credFile   = Join-Path $env:USERPROFILE '.gti-deploy-cred.xml'
+$credSigc   = Join-Path $env:USERPROFILE '.sigc-deploy-cred.xml'
+$configFile = Join-Path $PSScriptRoot 'deploy.config.json'
+
+# Servidor destino: parametros explicitos > scripts\deploy.config.json.
+$dominio = ''
+$urlSitio = ''
+if (Test-Path $configFile) {
+    $cfg = Get-Content $configFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    if (-not $Server     -and $cfg.server)     { $Server     = $cfg.server }
+    if (-not $ServerFQDN -and $cfg.serverFqdn) { $ServerFQDN = $cfg.serverFqdn }
+    if ($cfg.dominio) { $dominio = $cfg.dominio }
+    if ($cfg.url)     { $urlSitio = $cfg.url }
+}
+if ($Configurar -and -not $Server) {
+    Write-Host "`nNo existe scripts\deploy.config.json; se crea ahora." -ForegroundColor Cyan
+    $Server     = (Read-Host '  Nombre del servidor de produccion (ej. SRV-WEB01)').Trim()
+    $ServerFQDN = (Read-Host "  FQDN del servidor [$Server]").Trim()
+    $dominio    = (Read-Host '  Dominio Windows para las credenciales (ej. MIDOMINIO; vacio si no aplica)').Trim()
+    if (-not $Server) { throw 'El nombre del servidor es obligatorio.' }
+    if (-not $ServerFQDN) { $ServerFQDN = $Server }
+    $urlSitio   = (Read-Host "  URL del sitio para mostrar al final [http://$Server]").Trim()
+    if (-not $urlSitio) { $urlSitio = "http://$Server" }
+    @{ server = $Server; serverFqdn = $ServerFQDN; dominio = $dominio; url = $urlSitio } |
+        ConvertTo-Json | Set-Content $configFile -Encoding UTF8
+    Write-Host "    OK  guardado en $configFile" -ForegroundColor Green
+}
+if (-not $Server) {
+    throw 'Falta el servidor destino. Ejecuta .\scripts\deploy.ps1 -Configurar, o pasa -Server (y -ServerFQDN), o crea scripts\deploy.config.json a partir de deploy.config.example.json.'
+}
+if (-not $ServerFQDN) { $ServerFQDN = $Server }
+if (-not $urlSitio)   { $urlSitio = "http://$Server" }
+
 $uncBuild  = "\\$Server\C`$\Sites\gti\public\build"
 $uncDeploy = "\\$Server\C`$\Sites\deploy-gti.ps1"
 
@@ -90,7 +125,7 @@ if ($Configurar) {
         Ok 'reutilizadas las credenciales ya guardadas para SIGC'
     }
     else {
-        Write-Host '    Usa el formato  SANMARTIN\tu_usuario' -ForegroundColor Gray
+        if ($dominio) { Write-Host "    Usa el formato  $dominio\tu_usuario" -ForegroundColor Gray }
         $nueva = Get-Credential -Message 'Administrador del dominio para desplegar GTI'
         $nueva | Export-CliXml -Path $credFile
         Ok "guardadas en $credFile"
@@ -198,4 +233,4 @@ $salida = Invoke-Command -ComputerName $Server -Credential $cred -ArgumentList $
 $salida | ForEach-Object { Write-Host "    | $_" }
 
 Write-Host ("`nDESPLIEGUE COMPLETO  -  commit {0}  -  {1:N0} s" -f $commit, ((Get-Date) - $inicio).TotalSeconds) -ForegroundColor Green
-Write-Host "    http://192.168.1.124`n" -ForegroundColor Green
+Write-Host "    $urlSitio`n" -ForegroundColor Green

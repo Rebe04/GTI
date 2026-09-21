@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Head } from "@inertiajs/react";
+import { Head, usePage } from "@inertiajs/react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import {
     CheckCircle2,
@@ -15,6 +15,7 @@ import {
 import { router } from "@inertiajs/react";
 
 export default function Validar({ auth, reporte, valido, hash: hashParam }) {
+    const { branding } = usePage().props;
     const [hash, setHash] = useState(hashParam || "");
 
     const handleValidar = (e) => {
@@ -242,8 +243,8 @@ export default function Validar({ auth, reporte, valido, hash: hashParam }) {
                                     <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
                                     <p className="text-sm text-green-700 dark:text-green-300">
                                         Este documento fue generado oficialmente
-                                        por el Sistema de Gestión TI de la
-                                        Municipalidad de San Martín
+                                        por el Sistema de Gestión TI de{" "}
+                                        {branding.nombre}
                                     </p>
                                 </div>
                             </>
@@ -301,8 +302,7 @@ export default function Validar({ auth, reporte, valido, hash: hashParam }) {
                                         Si cree que esto es un error, contacte
                                         con la{" "}
                                         <strong className="text-gray-900 dark:text-white">
-                                            Gerencia de Tecnología e Innovación
-                                            (GTI)
+                                            {branding.area_ti}
                                         </strong>
                                     </p>
                                 </div>

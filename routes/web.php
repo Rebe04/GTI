@@ -10,11 +10,15 @@ use App\Http\Controllers\ConocimientoController;
 use App\Http\Controllers\CategoriaConocimientoController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\AeArtefactoController;
+use App\Http\Controllers\BrandingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
+
+// Escudo de la entidad — público: se muestra en el login y como favicon
+Route::get('/branding/escudo', [BrandingController::class, 'escudo'])->name('branding.escudo');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
@@ -119,6 +123,8 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
             Route::post('configuracion/global', [ConfiguracionController::class, 'updateGlobal'])->name('configuracion.update-global');
+            Route::post('configuracion/escudo', [ConfiguracionController::class, 'storeEscudo'])->name('configuracion.escudo.store');
+            Route::delete('configuracion/escudo', [ConfiguracionController::class, 'destroyEscudo'])->name('configuracion.escudo.destroy');
 
             // Áreas
             Route::post('configuracion/areas', [ConfiguracionController::class, 'storeArea'])->name('configuracion.areas.store');

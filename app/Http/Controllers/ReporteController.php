@@ -8,6 +8,7 @@ use App\Models\Licencia;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Area;
+use App\Models\Configuracion;
 use App\Models\ReporteGenerado;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -96,6 +97,12 @@ class ReporteController extends Controller
             'fecha_fin'        => $validated['fecha_hasta'] ?? null,
             'total_registros'  => $totalRegistros,
         ]);
+
+        // Identidad de la entidad para encabezado/pie de todas las plantillas
+        $branding = Configuracion::branding();
+        $datos['institucion']  = $branding['nombre'];
+        $datos['areaTi']       = $branding['area_ti'];
+        $datos['escudoBase64'] = Configuracion::escudoDataUri();
 
         $pdf = Pdf::loadView($vista, $datos)
                   ->setPaper('letter', 'portrait')

@@ -5,8 +5,9 @@
 > [Flujo de actualización](#flujo-de-actualización-de-ahora-en-adelante): hoy
 > alcanza con `npm run deploy`.
 >
-> En este servidor GTI **convive con SIGC**. Nada de `iisreset` ni de tocar
-> `D:\Archivos_Alcaldia`: reciclá únicamente el app pool `gti`.
+> Si en el servidor GTI **convive con otros sistemas** (p. ej. SIGC), nada de
+> `iisreset` ni de tocar sus carpetas compartidas: reciclá únicamente el app
+> pool `gti`.
 
 ## Arquitectura objetivo
 
@@ -34,7 +35,7 @@ Windows Server
 ### 1.1 Compilar los assets del frontend ✅
 
 ```powershell
-cd "d:\Escritorio\Alcaldía San Martin\GTI\gestion-ti"
+cd "<ruta-local-del-proyecto>"
 npm run build
 ```
 
@@ -46,7 +47,7 @@ Comprime la carpeta del proyecto completa (incluyendo `public/build/`).
 Excluye: `.git\`, `node_modules\`.
 
 ```powershell
-$source = "d:\Escritorio\Alcaldía San Martin\GTI\gestion-ti"
+$source = "<ruta-local-del-proyecto>"
 $dest   = "C:\Temp\gti-deploy\gti-deploy.zip"
 $items  = Get-ChildItem -Path $source -Force |
     Where-Object { $_.Name -notin @('.git', 'node_modules') }
@@ -463,7 +464,7 @@ por `git push` a un repositorio bare del servidor y el despliegue se dispara
 solo, por WinRM. Desde tu PC de desarrollo:
 
 ```powershell
-cd "d:\Escritorio\Alcaldía San Martin\GTI\gestion-ti"
+cd "<ruta-local-del-proyecto>"
 git add .
 git commit -m "lo que cambiaste"
 npm run deploy
@@ -475,12 +476,14 @@ mismo. Opciones útiles:
 | Comando | Para qué |
 | --- | --- |
 | `npm run deploy` | despliegue normal |
-| `npm run deploy:setup` | **la primera vez**: configura WinRM y guarda las credenciales |
+| `npm run deploy:setup` | **la primera vez**: pide el servidor destino (queda en `scripts\deploy.config.json`, no versionado), configura WinRM y guarda las credenciales |
 | `npm run deploy -- -SinBuild` | no recompilar assets (solo cambió PHP) |
 | `npm run deploy -- -SinRespaldo` | saltar el `pg_dump` previo |
 
 ### Paso 1 — `scripts\deploy.ps1`, en TU PC
 
+0. Resuelve el servidor destino: parámetros `-Server`/`-ServerFQDN` o, si no,
+   `scripts\deploy.config.json` (plantilla: `deploy.config.example.json`).
 1. Exige estar en `main` y sin cambios sin commitear.
 2. `npm run build` con `.env.production.local`, y **verifica** que el bundle no
    haya quedado con `wsHost: "localhost"` — si eso pasa, las notificaciones en

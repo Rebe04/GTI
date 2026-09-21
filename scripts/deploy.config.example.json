@@ -1,0 +1,6 @@
+{
+  "server": "SRV-WEB01",
+  "serverFqdn": "SRV-WEB01.mi-entidad.local",
+  "dominio": "MIDOMINIO",
+  "url": "http://SRV-WEB01"
+}

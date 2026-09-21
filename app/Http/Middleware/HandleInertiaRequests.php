@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Configuracion;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -29,10 +30,18 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $user = $request->user();
+        $user     = $request->user();
+        $branding = Configuracion::branding();
 
         return [
             ...parent::share($request),
+            // Identidad de la entidad (nombre, área TI, escudo); la ruta interna
+            // del archivo no se expone.
+            'branding' => [
+                'nombre'     => $branding['nombre'],
+                'area_ti'    => $branding['area_ti'],
+                'escudo_url' => $branding['escudo_url'],
+            ],
             'auth' => [
                 // DTO explícito: nunca exponer el modelo completo (area_id,
                 // timestamps, email_verified_at, etc.) al cliente.

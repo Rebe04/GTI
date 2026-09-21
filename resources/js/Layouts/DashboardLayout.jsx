@@ -25,7 +25,7 @@ import clsx from "clsx";
 
 export default function DashboardLayout({ children }) {
     const {
-        props: { auth },
+        props: { auth, branding },
         url,
     } = usePage();
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -276,7 +276,15 @@ export default function DashboardLayout({ children }) {
             >
                 <div className="flex items-center justify-center h-16 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
                     <div className="flex items-center gap-2 text-brand font-bold text-2xl tracking-tight">
-                        <ShieldAlert className="w-8 h-8" />
+                        {branding.escudo_url ? (
+                            <img
+                                src={branding.escudo_url}
+                                alt={`Escudo de ${branding.nombre}`}
+                                className="w-9 h-9 object-contain"
+                            />
+                        ) : (
+                            <ShieldAlert className="w-8 h-8" />
+                        )}
                         <span>GTI Admin</span>
                     </div>
                 </div>

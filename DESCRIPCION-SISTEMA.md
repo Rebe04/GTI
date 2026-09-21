@@ -1,8 +1,6 @@
 # GTI — Sistema de Gestión de Tecnologías de la Información
 
-**Alcaldía Municipal de San Martín**
-
-Sistema web integral para la gestión del área de Tecnologías de la Información de la Alcaldía: mesa de ayuda (tickets), inventario de equipos y licencias, mantenimiento preventivo, gestión de proyectos TI, base de conocimiento, repositorio de arquitectura empresarial, reportería verificable y administración de usuarios con control de acceso por roles.
+Sistema web integral, reutilizable por cualquier entidad (el nombre, el área de TI y el escudo se configuran desde Configuración > General), para la gestión del área de Tecnologías de la Información: mesa de ayuda (tickets), inventario de equipos y licencias, mantenimiento preventivo, gestión de proyectos TI, base de conocimiento, repositorio de arquitectura empresarial, reportería verificable y administración de usuarios con control de acceso por roles.
 
 ---
 

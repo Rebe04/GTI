@@ -7,8 +7,8 @@
 
     <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
-    <!-- Favicon -->
-    <link rel="icon" type="image/png" href="/images/favicon.png">
+    <!-- Favicon: escudo de la entidad (Configuración) o uno neutro -->
+    <link rel="icon" href="{{ $page['props']['branding']['escudo_url'] ?? '/images/favicon-default.svg' }}">
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Area;
 use App\Models\Configuracion;
 use App\Models\Marca;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -47,6 +49,7 @@ class ConfiguracionController extends Controller
 
         $validated = $request->validate([
             'nombre_institucion'   => 'nullable|string|max:255',
+            'nombre_area_ti'       => 'nullable|string|max:255',
             'correo_soporte'       => 'nullable|email|max:255',
             'correo_notificaciones'=> 'nullable|email|max:255',
             'sla_horas_alta'       => 'nullable|integer|min:1|max:9999',
@@ -61,7 +64,57 @@ class ConfiguracionController extends Controller
             Configuracion::updateOrCreate(['clave' => $clave], ['valor' => $strValue]);
         }
 
+        Configuracion::olvidarBranding();
+
         return back()->with('success', 'Configuración guardada correctamente.');
+    }
+
+    // ── Escudo de la entidad ──────────────────────────────────────────────
+
+    public function storeEscudo(Request $request)
+    {
+        $this->assertSuperAdmin();
+
+        // Solo bitmaps: un SVG se serviría inline desde una ruta pública (XSS).
+        $request->validate([
+            'escudo' => 'required|image|mimes:png,jpg,jpeg,webp|max:2048',
+        ]);
+
+        $disco = Storage::disk(Configuracion::ESCUDO_DISCO);
+        $this->borrarArchivoEscudo($disco);
+
+        $archivo = $request->file('escudo');
+        // extension() sale del MIME real del archivo, no del nombre que envió el cliente
+        $path    = $archivo->storeAs(
+            Configuracion::ESCUDO_CARPETA,
+            'escudo.' . $archivo->extension(),
+            Configuracion::ESCUDO_DISCO,
+        );
+
+        Configuracion::updateOrCreate(['clave' => 'escudo_path'], ['valor' => $path, 'tipo' => 'string']);
+        Configuracion::olvidarBranding();
+
+        return back()->with('success', 'Escudo actualizado.');
+    }
+
+    public function destroyEscudo()
+    {
+        $this->assertSuperAdmin();
+
+        $this->borrarArchivoEscudo(Storage::disk(Configuracion::ESCUDO_DISCO));
+        Configuracion::where('clave', 'escudo_path')->delete();
+        Configuracion::olvidarBranding();
+
+        return back()->with('success', 'Escudo eliminado.');
+    }
+
+    private function borrarArchivoEscudo(Filesystem $disco): void
+    {
+        $anterior = Configuracion::get('escudo_path');
+
+        if ($anterior && $disco->exists($anterior)) {
+            $disco->delete($anterior);
+        }
     }
 
     // ── Áreas CRUD ────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Reporte de Tickets — Alcaldía de San Martín</title>
+    <title>Reporte de Tickets — {{ $institucion }}</title>
     <style>
         @page {
             size: letter portrait;
@@ -330,14 +330,13 @@
 
     {{-- HEADER --}}
     <div class="header">
-        @if (file_exists(public_path('images/logo.png')))
+        @if (!empty($escudoBase64))
             <div class="logo-wrap">
-                <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo.png'))) }}"
-                    alt="Logo">
+                <img src="{{ $escudoBase64 }}" alt="Escudo">
             </div>
         @endif
-        <h1>Alcaldía de San Martín</h1>
-        <h2>Gestión de Tecnologías de la Información</h2>
+        <h1>{{ $institucion }}</h1>
+        <h2>{{ $areaTi }}</h2>
         <p class="doc-title">Reporte de Tickets de Soporte Técnico</p>
     </div>
 
@@ -566,7 +565,7 @@
 
     {{-- FOOTER --}}
     <div class="footer">
-        <p>Documento generado por el Sistema GTI — Alcaldía de San Martín</p>
+        <p>Documento generado por el Sistema GTI — {{ $institucion }}</p>
         <div class="hash-box">
             <strong>Hash de Autenticidad:</strong> {{ $hash }}
             &nbsp;|&nbsp;

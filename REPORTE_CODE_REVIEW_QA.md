@@ -1,6 +1,6 @@
 # Reporte de Code Review — Arquitectura & Aseguramiento de Calidad (QA)
 
-**Entidad:** Alcaldía de San Martín · **Proyecto:** Gestión de TI (GTI)
+**Proyecto:** Gestión de TI (GTI)
 **Stack:** Laravel 13 · React 18 · Inertia.js · PostgreSQL
 **Fecha:** 2026-07-02
 **Enfoque:** Robustez/Privacidad de datos · Rendimiento · Clean Code · UX/UI
@@ -47,7 +47,7 @@ A esto se suma **un error de ejecución activo** (la vista *show* de equipos est
 
 #### ALTA-2 · Registro público de usuarios habilitado en un sistema gubernamental
 - **Archivos:** [routes/auth.php:14-23](routes/auth.php#L14-L23) · [app/Http/Controllers/Auth/RegisteredUserController.php:32-51](app/Http/Controllers/Auth/RegisteredUserController.php#L32-L51)
-- **Problema:** La ruta `POST /register` está activa (scaffolding de Breeze). **Cualquier persona en Internet puede crear una cuenta**, e inicia sesión automáticamente (`Auth::login($user)`). El usuario nuevo no recibe rol asignado, por lo que cae como `Usuario` por el *fallback* del Dashboard — es decir, un desconocido obtiene acceso autenticado al sistema interno de la alcaldía, incluido (hoy) el canal WebSocket abierto y la ruta de archivos.
+- **Problema:** La ruta `POST /register` está activa (scaffolding de Breeze). **Cualquier persona en Internet puede crear una cuenta**, e inicia sesión automáticamente (`Auth::login($user)`). El usuario nuevo no recibe rol asignado, por lo que cae como `Usuario` por el *fallback* del Dashboard — es decir, un desconocido obtiene acceso autenticado al sistema interno de la entidad, incluido (hoy) el canal WebSocket abierto y la ruta de archivos.
 - **Recomendación:** Deshabilitar el registro público (quitar las rutas `register` o protegerlas tras rol Admin). El alta de usuarios ya existe de forma controlada en `UserController` (solo Admin/SuperAdmin). El registro autoservicio debe eliminarse o convertirse en un flujo de solicitud con aprobación.
 
 #### ALTA-3 · Error de ejecución activo — la vista *show* de equipos está rota

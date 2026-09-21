@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -7,6 +7,7 @@ import TextInput from '@/Components/TextInput';
 import { ShieldCheck, User, Lock, ArrowRight } from 'lucide-react';
 
 export default function Login({ status, canResetPassword }) {
+    const { branding } = usePage().props;
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -34,12 +35,20 @@ export default function Login({ status, canResetPassword }) {
 
             <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
                 <div className="flex justify-center flex-col items-center">
-                    <ShieldCheck className="w-16 h-16 text-brand dark:text-brand-light" strokeWidth={1.5} />
+                    {branding.escudo_url ? (
+                        <img
+                            src={branding.escudo_url}
+                            alt={`Escudo de ${branding.nombre}`}
+                            className="w-24 h-24 object-contain"
+                        />
+                    ) : (
+                        <ShieldCheck className="w-16 h-16 text-brand dark:text-brand-light" strokeWidth={1.5} />
+                    )}
                     <h2 className="mt-4 text-center text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-                        Sistema GTI
+                        {branding.nombre}
                     </h2>
                     <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
-                        Gestión de Tickets e Inventario ITSM
+                        Sistema GTI · Gestión de Tickets e Inventario ITSM
                     </p>
                 </div>
             </div>
